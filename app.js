@@ -382,6 +382,8 @@ function toast(msg, acao) {
   clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), acao ? 6000 : 2800);
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function iniciaForm() {
   const f = $('.form'), passos = $$('.passo', f), abas = $$('.abas button', f), btn = $('.form__prox', f);
   let atual = 0, max = 0;
@@ -394,7 +396,12 @@ function iniciaForm() {
   const ehTexto = c => c.type !== 'radio' && c.type !== 'checkbox';
   // Campo obrigatório preenchido só com espaços conta como vazio.
   const vazio = c => c.validity.valueMissing || (c.required && ehTexto(c) && !c.value.trim());
-  const campoOk = c => !vazio(c) && c.checkValidity();
+  // type="email" nativo aceita "a@b"; exige domínio com extensão de 2+ caracteres.
+  const emailRuim = c => c.type === 'email' && !!c.value.trim() && !EMAIL_RE.test(c.value.trim());
+  const campoOk = c => !vazio(c) && !emailRuim(c) && c.checkValidity();
+  const msgErro = c => vazio(c) ? 'Preencha este campo.'
+    : c.type === 'email' ? 'Informe um e-mail válido, por exemplo nome@dominio.com'
+    : 'Confira o formato deste campo.';
   // Tira espaços do início e do fim (só no envio, para não mexer no cursor durante a digitação).
   const aparaPasso = p => $$('input, textarea', p).filter(ehTexto).forEach(c => {
     const t = c.value.trim(); if (t !== c.value) c.value = t;
@@ -406,7 +413,7 @@ function iniciaForm() {
       const erro = c.closest('.cf').querySelector('.erro');
       const ok = campoOk(c);
       c.setAttribute('aria-invalid', !ok);
-      erro.textContent = ok ? '' : (vazio(c) ? 'Preencha este campo.' : 'Confira o formato deste campo.');
+      erro.textContent = ok ? '' : msgErro(c);
       if (!ok && !primeiro) primeiro = c;
     });
     return primeiro;
