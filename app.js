@@ -231,7 +231,7 @@ Object.assign(paginas, {
         <div class="form__passos">
           <div class="passo">
             <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" pattern="\\(?\\d{2}\\)?\\s?9?\\d{4}-?\\d{4}" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-como">Como conheceu o Projeto Lar Temporário?</label><input id="f-como" name="como" required><small class="erro" role="alert"></small></div>
@@ -344,7 +344,7 @@ Object.assign(paginas, {
         <div class="form__passos">
           <div class="passo">
             <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" pattern="\\(?\\d{2}\\)?\\s?9?\\d{4}-?\\d{4}" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${esc(g.nome)}">`).join('')}</datalist><small class="erro" role="alert"></small></div>
@@ -383,6 +383,19 @@ function toast(msg, acao) {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Telefone brasileiro com DDD, em qualquer formatação. Devolve só os dígitos (sem o 55 do país)
+// ou null se for inválido: sem letras; DDD não começa com 0; celular = 11 dígitos com o 3º igual a 9;
+// fixo = 10 dígitos com o 3º de 2 a 5.
+const telDigitos = valor => {
+  const t = valor.trim();
+  if (/\p{L}/u.test(t)) return null;
+  let d = t.replace(/\D/g, '');
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+  if (d[0] === '0') return null;
+  const celular = d.length === 11 && d[2] === '9';
+  const fixo = d.length === 10 && d[2] >= '2' && d[2] <= '5';
+  return celular || fixo ? d : null;
+};
 
 function iniciaForm() {
   const f = $('.form'), passos = $$('.passo', f), abas = $$('.abas button', f), btn = $('.form__prox', f);
@@ -398,13 +411,17 @@ function iniciaForm() {
   const vazio = c => c.validity.valueMissing || (c.required && ehTexto(c) && !c.value.trim());
   // type="email" nativo aceita "a@b"; exige domínio com extensão de 2+ caracteres.
   const emailRuim = c => c.type === 'email' && !!c.value.trim() && !EMAIL_RE.test(c.value.trim());
-  const campoOk = c => !vazio(c) && !emailRuim(c) && c.checkValidity();
+  const telRuim = c => c.type === 'tel' && !!c.value.trim() && !telDigitos(c.value);
+  const campoOk = c => !vazio(c) && !emailRuim(c) && !telRuim(c) && c.checkValidity();
   const msgErro = c => vazio(c) ? 'Preencha este campo.'
     : c.type === 'email' ? 'Informe um e-mail válido, por exemplo nome@dominio.com'
+    : c.type === 'tel' ? 'Informe um telefone com DDD, por exemplo (11) 98765-4321'
     : 'Confira o formato deste campo.';
-  // Tira espaços do início e do fim (só no envio, para não mexer no cursor durante a digitação).
+  // No envio (nunca durante a digitação, para não mexer no cursor): tira espaços do início e do fim
+  // e guarda o telefone válido só com dígitos. Telefone inválido fica como digitado.
   const aparaPasso = p => $$('input, textarea', p).filter(ehTexto).forEach(c => {
-    const t = c.value.trim(); if (t !== c.value) c.value = t;
+    const t = c.type === 'tel' ? (telDigitos(c.value) || c.value.trim()) : c.value.trim();
+    if (t !== c.value) c.value = t;
   });
   // Marca os erros de uma etapa e devolve o primeiro campo inválido dela (ou null).
   const validaPasso = p => {
