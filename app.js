@@ -30,7 +30,7 @@ const GATOS = [
   { nome: 'Maya', sexo: 'Fêmea', idadeMeses: 6, foto: 'cat12.jpg', descricao: 'Maya é falante e adora conversar com miados curtos. Segue a pessoa pela casa e é a primeira a aparecer quando ouve o barulho do pote de ração.' },
 ].map(({ foto, ...g }, i) => ({ id: i + 1, ...g, fotos: ['assets/cats/' + foto] }));
 const faixa = m => (m < 6 ? 'Filhote (até 6 meses)' : m < 12 ? 'Jovem (6 a 12 meses)' : 'Adulto (1 ano ou mais)');
-const idadeTxt = m => (m >= 12 ? `${Math.floor(m / 12)} ${m >= 24 ? 'anos' : 'ano'}` : `${m} meses`);
+const idadeTxt = m => (m >= 12 ? `${Math.floor(m / 12)} ${m >= 24 ? 'anos' : 'ano'}` : `${m} ${m === 1 ? 'mês' : 'meses'}`);
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,9 +39,9 @@ const normaliza = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const cardHTML = g => `
-  <li><button class="card" data-id="${g.id}" aria-haspopup="dialog" aria-label="Ver detalhes de ${g.nome}">
+  <li><button class="card" data-id="${g.id}" aria-haspopup="dialog" aria-label="Ver detalhes de ${esc(g.nome)}">
     ${img(g.fotos[0] || FOTO, '')}
-    <span class="card__corpo"><h3>${g.nome}</h3><p>${g.sexo} · ${idadeTxt(g.idadeMeses)}. ${g.descricao}</p></span>
+    <span class="card__corpo"><span class="card__nome">${esc(g.nome)}</span><span class="card__txt">${esc(g.sexo)} · ${idadeTxt(g.idadeMeses)}. ${esc(g.descricao)}</span></span>
   </button></li>`;
 
 const imgc = (src, alt, cls = '') => `<img src="${src}" alt="${alt.replace(/"/g, '&quot;')}"${cls ? ` class="${cls}"` : ''}>`;
@@ -114,7 +114,7 @@ const paginas = {
       <div class="wrap">
         <h1 class="secao-titulo" style="color:var(--vermelho)">Conheça os gatinhos disponíveis!</h1>
         <form class="busca" role="search" onsubmit="return false">
-          <label class="campo"><span class="sr" hidden>Buscar</span>
+          <label class="campo"><span class="sr">Buscar</span>
             <input id="busca" type="search" placeholder="Buscar" autocomplete="off">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
           </label>
@@ -347,7 +347,7 @@ Object.assign(paginas, {
             <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" pattern="\\(?\\d{2}\\)?\\s?9?\\d{4}-?\\d{4}" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${g.nome}">`).join('')}</datalist><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${esc(g.nome)}">`).join('')}</datalist><small class="erro" role="alert"></small></div>
           </div>
           <div class="passo" hidden>
             <fieldset class="cf"><legend>Você mora em:</legend>${radios('moradia', [['casa', 'Casa'], ['apto', 'Apartamento']])}<small class="erro" role="alert"></small></fieldset>
@@ -423,8 +423,8 @@ const main = $('#conteudo');
 function rotear() {
   const rota = location.hash.slice(1) || 'inicio';
   main.innerHTML = (paginas[rota] || (() => emBreve(rota)))();
-  $$('.nav__links a').forEach(a => {
-    const ativo = a.dataset.rota === rota;
+  $$('.nav__links a, .nav__admin').forEach(a => {
+    const ativo = a.dataset.rota === rota || (a.dataset.rota === 'admin' && rota.startsWith('admin'));
     a.classList.toggle('ativo', ativo);
     ativo ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
@@ -496,7 +496,7 @@ function abreModal(id, origem) {
   gatoInteresse = g.nome;
   const fotos = g.fotos.length ? g.fotos : [FOTO];
   $('#m-nome').textContent = g.nome;
-  $('#m-tags').innerHTML = `<li>${g.sexo}</li><li>${idadeTxt(g.idadeMeses)}</li>`;
+  $('#m-tags').innerHTML = `<li>${esc(g.sexo)}</li><li>${idadeTxt(g.idadeMeses)}</li>`;
   $('#m-desc').textContent = g.descricao;
   $('#m-foto').alt = `Foto de ${g.nome}`;
   const troca = i => {
@@ -581,13 +581,14 @@ function renderAdmin() {
 
   const novo = lixo ? '' : `<li><button type="button" class="card-novo" data-novo aria-label="Cadastrar novo gatinho"><span aria-hidden="true">+</span></button></li>`;
   const cards = itens.map(g => {
-    const miolo = `${img(g.fotos[0] || FOTO, '')}<span class="card__corpo"><h3>${g.nome}</h3></span>`;
+    const nome = esc(g.nome);
+    const miolo = `${img(g.fotos[0] || FOTO, '')}<span class="card__corpo"><span class="card__nome">${nome}</span></span>`;
     return `<li class="adm-item">
       ${lixo
         ? `<div class="card card--lixo" data-admin>${miolo}</div>
-           <button type="button" class="adm-x" data-restaura="${g.id}" aria-label="Restaurar ${g.nome}">${ICO.restaura}</button>`
-        : `<button type="button" class="card" data-admin data-id="${g.id}" aria-haspopup="dialog" aria-label="Editar ${g.nome}">${miolo}</button>
-           <button type="button" class="adm-x" data-apaga="${g.id}" aria-label="Mover ${g.nome} para a lixeira">${ICO.x}</button>`}
+           <button type="button" class="adm-x" data-restaura="${g.id}" aria-label="Restaurar ${nome}">${ICO.restaura}</button>`
+        : `<button type="button" class="card" data-admin data-id="${g.id}" aria-haspopup="dialog" aria-label="Editar ${nome}">${miolo}</button>
+           <button type="button" class="adm-x" data-apaga="${g.id}" aria-label="Mover ${nome} para a lixeira">${ICO.x}</button>`}
     </li>`;
   }).join('');
   lista.innerHTML = novo + cards + (lixo && !itens.length ? '<li class="vazio">A lixeira está vazia.</li>' : '');
@@ -673,6 +674,7 @@ function fechaModalAdm(forcar) {
 }
 
 $('.modal__close', modalAdm).addEventListener('click', () => fechaModalAdm());
+modalAdm.addEventListener('click', e => { if (e.target === modalAdm) fechaModalAdm(); });
 modalAdm.addEventListener('input', () => { sujo = true; });
 $('#a-thumbs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -840,6 +842,7 @@ function fechaModalCamp(forcar) {
 }
 
 cc('.modal__close').addEventListener('click', () => fechaModalCamp());
+modalCamp.addEventListener('click', e => { if (e.target === modalCamp) fechaModalCamp(); });
 modalCamp.addEventListener('input', () => { sujoC = true; });
 cc('#c-trocar').addEventListener('click', () => cc('#c-file').click());
 cc('#c-rem').addEventListener('click', () => { rascC.foto = ''; sujoC = true; desenhaFotoCamp(); cc('#c-trocar').focus(); });
