@@ -36,6 +36,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const img = (src, alt = '', cls = '') => `<img src="${src}" alt="${alt}" class="${cls}" onerror="this.style.visibility='hidden'">`;
 const normaliza = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const cardHTML = g => `
   <li><button class="card" data-id="${g.id}" aria-haspopup="dialog" aria-label="Ver detalhes de ${g.nome}">
@@ -167,8 +168,8 @@ const topoBanner = () => bannerSecao('topo-gatinhos');
 
 const campanhaHTML = c => `
   <article class="camp" data-id="${c.id}">
-    <h3>${c.titulo}</h3>
-    <div class="camp__corpo">${img(c.foto, '')}<p>${c.desc}</p></div>
+    <h3>${esc(c.titulo)}</h3>
+    <div class="camp__corpo">${img(c.foto || FOTO, '')}<p>${esc(c.desc)}</p></div>
     <strong class="camp__rot">Valor:</strong>
     <div class="barra" role="progressbar" aria-label="Progresso da campanha" aria-valuemin="0" aria-valuemax="${c.meta}" aria-valuenow="${c.arrecadado}">
       <div class="barra__cheio"><span>${brl(c.arrecadado)}</span></div><em>${brl(c.meta)}</em>
@@ -292,7 +293,7 @@ Object.assign(paginas, {
     <section class="wrap bloco centro">
       <h2 class="secao-titulo">Doações em aberto</h2>
       <p class="sub">Aqui estão algumas campanhas de doação em aberto!<br>Nos ajude a alcançar a meta!</p>
-      <div class="duo camps">${CAMPANHAS.map(campanhaHTML).join('')}</div>
+      <div class="duo camps">${CAMPANHAS.length ? CAMPANHAS.map(campanhaHTML).join('') : '<p class="vazio">Nenhuma campanha em aberto no momento. Volte em breve! 🐾</p>'}</div>
     </section>`,
 
   ongs: () => `
@@ -433,6 +434,8 @@ function rotear() {
   if (rota === 'gatinhos') iniciaListagem();
   if (rota === 'voluntariar' || rota === 'adotar') iniciaForm();
   if (rota === 'admin') { admLixeira = false; renderAdmin(); }
+  if (rota === 'admin-doacoes') renderAdminCamp();
+  if (rota === 'admin-adocoes') { admMes = null; renderAdminAdocoes(); }
   if (rota === 'doar') CAMPANHAS.forEach(c => { const el = $(`.camp[data-id="${c.id}"]`); el && atualizaCamp(el, c); });
 }
 window.addEventListener('hashchange', rotear);
@@ -520,8 +523,8 @@ $('.modal__close').addEventListener('click', fechaModal);
 modal.addEventListener('click', e => { if (!card.contains(e.target)) fechaModal(); });
 $('#m-adote').addEventListener('click', fechaModal);
 document.addEventListener('keydown', e => {
-  const aberto = [modal, modalAdm].find(m => !m.hidden); if (!aberto) return;
-  if (e.key === 'Escape') return aberto === modal ? fechaModal() : fechaModalAdm();
+  const aberto = [modal, modalAdm, modalCamp, modalAdo].find(m => !m.hidden); if (!aberto) return;
+  if (e.key === 'Escape') return aberto === modal ? fechaModal() : aberto === modalAdm ? fechaModalAdm() : aberto === modalCamp ? fechaModalCamp() : fechaModalAdo();
   if (e.key === 'Tab') {
     const f = $$('button, a[href], input, select, textarea', aberto).filter(el => !el.disabled && el.offsetParent !== null);
     const a = f[0], z = f[f.length - 1];
@@ -556,6 +559,8 @@ paginas.admin = () => `
         <h1 class="secao-titulo" id="adm-titulo"></h1>
         <button type="button" class="btn btn-lixeira" aria-pressed="false"></button>
         <button type="button" class="btn btn-esvaziar" hidden>Esvaziar lixeira</button>
+        <a class="btn" href="#admin-doacoes">Gerenciar campanhas</a>
+        <a class="btn" href="#admin-adocoes">Controle de adoções</a>
       </div>
       <p class="status sr" role="status" aria-live="polite"></p>
       <ul class="grade adm-grade" id="adm-lista"></ul>
@@ -610,7 +615,7 @@ function baixaPlanilha() {
   const cols = [['data', 'Data do pedido'], ['nome', 'Nome'], ['telefone', 'Telefone'], ['email', 'E-mail'], ['endereco', 'Endereço'], ['gato', 'Gatinho'], ['status', 'Situação']];
   const linhas = [cols.map(c => csvCel(c[1])).join(';'),
     ...ADOCOES.map(a => cols.map(([k]) => csvCel(k === 'data' ? a.data.split('-').reverse().join('/') : a[k])).join(';'))];
-  const url = URL.createObjectURL(new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: 'adocoes.csv' });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -712,12 +717,463 @@ main.addEventListener('click', e => {
   const doar = e.target.closest('.btn-doar');
   if (doar) { const op = $('.camp__opcoes', doar.closest('.camp')); op.hidden = !op.hidden; doar.setAttribute('aria-expanded', !op.hidden); return; }
   const chip = e.target.closest('.chip');
-  if (chip) {
+  if (chip && chip.dataset.v) {
     const art = chip.closest('.camp'), c = CAMPANHAS.find(x => x.id == art.dataset.id), v = +chip.dataset.v;
     c.arrecadado = Math.min(c.meta, c.arrecadado + v);
     atualizaCamp(art, c);
     toast(`Obrigado! Doação de ${brl(v)} registrada (simulação).`);
   }
+});
+
+/* ================= ADMIN DE CAMPANHAS ================= */
+
+paginas['admin-doacoes'] = () => `
+  <section class="secao-gatos adm">
+    <div class="wrap">
+      <div class="adm-cab">
+        <h1 class="secao-titulo">Painel de Campanhas</h1>
+        <a class="btn" href="#admin">Gerenciar gatinhos</a>
+        <a class="btn" href="#admin-adocoes">Controle de adoções</a>
+      </div>
+      <p class="status sr" role="status" aria-live="polite"></p>
+      <ul class="duo camps adm-camps" id="adm-camp-lista"></ul>
+    </div>
+  </section>`;
+
+const admCampHTML = c => {
+  const pct = c.meta > 0 ? Math.min(100, Math.round(c.arrecadado / c.meta * 100)) : 0;
+  const falta = c.meta - c.arrecadado;
+  return `<li class="adm-item adm-item--camp">
+    <article class="camp">
+      <h3>${esc(c.titulo)}</h3>
+      <div class="camp__corpo">${img(c.foto || FOTO, '')}<p>${esc(c.desc)}</p></div>
+      <strong class="camp__rot">Valor:</strong>
+      <div class="barra" role="progressbar" aria-label="Progresso da campanha" aria-valuemin="0" aria-valuemax="${c.meta}" aria-valuenow="${c.arrecadado}">
+        <div class="barra__cheio" data-pct="${Math.max(pct, 28)}"><span>${brl(c.arrecadado)}</span></div><em>${brl(c.meta)}</em>
+      </div>
+      <div class="camp__rodape">
+        <span>Faltam: <b class="falta">${falta > 0 ? brl(falta) : 'Meta atingida! 🎉'}</b></span>
+        <button type="button" class="btn-editar" data-editar-camp="${c.id}" aria-haspopup="dialog" aria-label="Editar campanha ${esc(c.titulo)}">Editar</button>
+      </div>
+    </article>
+    <button type="button" class="adm-x" data-apaga-camp="${c.id}" aria-label="Apagar campanha ${esc(c.titulo)}">${ICO.x}</button>
+  </li>`;
+};
+
+function renderAdminCamp() {
+  const lista = $('#adm-camp-lista'); if (!lista) return;
+  lista.innerHTML =
+    `<li class="adm-item--camp"><button type="button" class="card-novo camp-novo" data-nova-camp aria-label="Cadastrar nova campanha"><span aria-hidden="true">+</span></button></li>`
+    + CAMPANHAS.map(admCampHTML).join('');
+  $$('.barra__cheio[data-pct]', lista).forEach(b => b.style.width = b.dataset.pct + '%');
+  $('.status').textContent = `${CAMPANHAS.length} ${CAMPANHAS.length === 1 ? 'campanha cadastrada' : 'campanhas cadastradas'}`;
+}
+const focaPrimeiraCamp = () => { const b = $('#adm-camp-lista button'); b && b.focus(); };
+
+/* ---- modal de edição (criado por JS, não precisa mexer no HTML) ---- */
+const modalCamp = document.createElement('div');
+modalCamp.className = 'modal'; modalCamp.id = 'modal-camp'; modalCamp.hidden = true;
+modalCamp.setAttribute('role', 'dialog'); modalCamp.setAttribute('aria-modal', 'true'); modalCamp.setAttribute('aria-labelledby', 'c-modal-titulo');
+modalCamp.innerHTML = `
+  <div class="modal__card">
+    <button type="button" class="modal__close" aria-label="Fechar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="modal__foto-col">
+      <img id="c-foto" class="modal__foto" alt="">
+      <div id="c-vazio" class="vazio-foto">Nenhuma foto. Adicione uma imagem da campanha.</div>
+      <div class="modal__acoes"><button type="button" class="btn" id="c-trocar">Adicionar foto</button></div>
+      <button type="button" class="rem-foto" id="c-rem">Remover foto</button>
+      <input type="file" id="c-file" accept="image/*" hidden>
+    </div>
+    <div class="modal__info">
+      <h2 id="c-modal-titulo"></h2>
+      <label class="campo-adm">Título
+        <input id="c-titulo" class="edit" maxlength="80" autocomplete="off"></label>
+      <label class="campo-adm">Descrição
+        <textarea id="c-desc" class="edit" rows="4" maxlength="300"></textarea></label>
+      <div class="valores">
+        <label class="campo-adm">Arrecadado (R$)
+          <input id="c-arrec" class="edit" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="campo-adm">Meta (R$)
+          <input id="c-meta" class="edit" type="number" min="1" step="0.01" inputmode="decimal"></label>
+      </div>
+      <small class="erro" id="c-erro" role="alert"></small>
+      <div class="modal__acoes">
+        <button type="button" class="btn" id="c-salvar"></button>
+        <button type="button" class="btn btn--apagar" id="c-apagar">Apagar campanha</button>
+      </div>
+    </div>
+  </div>`;
+document.body.append(modalCamp);
+
+let rascC = null, sujoC = false, gatilhoC = null;
+const cc = s => $(s, modalCamp);
+
+function desenhaFotoCamp() {
+  const f = rascC.foto;
+  cc('#c-foto').hidden = !f; cc('#c-vazio').hidden = !!f; cc('#c-rem').hidden = !f;
+  if (f) { cc('#c-foto').src = f; cc('#c-foto').alt = `Foto da campanha ${rascC.titulo || 'nova'}`; }
+  cc('#c-trocar').textContent = f ? 'Trocar foto' : 'Adicionar foto';
+}
+
+function abreModalCamp(id, origem) {
+  const c = id ? CAMPANHAS.find(x => x.id === id) : null;
+  if (id && !c) return;
+  gatilhoC = origem;
+  rascC = c ? { ...c } : { id: null, titulo: '', desc: '', foto: '', arrecadado: 0, meta: 1000 };
+  sujoC = false;
+  cc('#c-modal-titulo').textContent = c ? 'Editar campanha' : 'Nova campanha';
+  cc('#c-titulo').value = rascC.titulo; cc('#c-desc').value = rascC.desc;
+  cc('#c-arrec').value = rascC.arrecadado; cc('#c-meta').value = rascC.meta;
+  cc('#c-erro').textContent = '';
+  cc('#c-apagar').hidden = !c;
+  cc('#c-salvar').textContent = c ? 'Salvar alterações' : 'Criar campanha';
+  desenhaFotoCamp();
+  modalCamp.hidden = false;
+  document.body.classList.add('travado');
+  cc('.modal__close').focus();
+}
+function fechaModalCamp(forcar) {
+  if (!forcar && sujoC && !confirm('Descartar as alterações que você fez?')) return;
+  modalCamp.hidden = true; sujoC = false;
+  document.body.classList.remove('travado');
+  if (gatilhoC && document.contains(gatilhoC)) gatilhoC.focus(); else focaPrimeiraCamp();
+}
+
+cc('.modal__close').addEventListener('click', () => fechaModalCamp());
+modalCamp.addEventListener('input', () => { sujoC = true; });
+cc('#c-trocar').addEventListener('click', () => cc('#c-file').click());
+cc('#c-rem').addEventListener('click', () => { rascC.foto = ''; sujoC = true; desenhaFotoCamp(); cc('#c-trocar').focus(); });
+cc('#c-file').addEventListener('change', e => {
+  const arq = e.target.files[0]; e.target.value = ''; if (!arq) return;
+  if (!arq.type.startsWith('image/')) return toast('Escolha um arquivo de imagem.');
+  if (arq.size > 5 * 1024 * 1024) return toast('A imagem deve ter até 5 MB.');
+  const r = new FileReader();
+  r.onload = () => { rascC.foto = r.result; sujoC = true; desenhaFotoCamp(); };
+  r.readAsDataURL(arq);
+});
+
+cc('#c-salvar').addEventListener('click', () => {
+  const erro = cc('#c-erro');
+  const titulo = cc('#c-titulo').value.trim();
+  const arrec = Math.round(parseFloat(cc('#c-arrec').value) * 100) / 100;
+  const meta = Math.round(parseFloat(cc('#c-meta').value) * 100) / 100;
+  if (!titulo) { erro.textContent = 'Dê um título à campanha.'; return cc('#c-titulo').focus(); }
+  if (!Number.isFinite(meta) || meta <= 0) { erro.textContent = 'Informe uma meta maior que zero.'; return cc('#c-meta').focus(); }
+  if (!Number.isFinite(arrec) || arrec < 0) { erro.textContent = 'Informe o valor arrecadado (pode ser 0).'; return cc('#c-arrec').focus(); }
+  if (arrec > meta) { erro.textContent = 'O valor arrecadado não pode ser maior que a meta.'; return cc('#c-arrec').focus(); }
+  erro.textContent = '';
+  Object.assign(rascC, { titulo, desc: cc('#c-desc').value.trim(), arrecadado: arrec, meta });
+  const nova = !rascC.id;
+  if (nova) { rascC.id = Math.max(0, ...CAMPANHAS.map(c => c.id)) + 1; CAMPANHAS.push(rascC); }
+  else CAMPANHAS[CAMPANHAS.findIndex(c => c.id === rascC.id)] = rascC;
+  renderAdminCamp(); fechaModalCamp(true); focaPrimeiraCamp();
+  toast(nova ? 'Campanha criada.' : 'Alterações salvas.');
+});
+cc('#c-apagar').addEventListener('click', () => { const id = rascC.id; fechaModalCamp(true); apagaCamp(id); });
+
+function apagaCamp(id) {
+  const i = CAMPANHAS.findIndex(c => c.id === id); if (i < 0) return;
+  const [c] = CAMPANHAS.splice(i, 1);
+  renderAdminCamp(); focaPrimeiraCamp();
+  toast(`“${c.titulo}” foi apagada.`, {
+    texto: 'Desfazer',
+    fn: () => { CAMPANHAS.splice(Math.min(i, CAMPANHAS.length), 0, c); renderAdminCamp(); toast('Campanha restaurada.'); }
+  });
+}
+
+main.addEventListener('click', e => {
+  if (!$('#adm-camp-lista')) return;
+  const ed = e.target.closest('[data-editar-camp]'); if (ed) return abreModalCamp(+ed.dataset.editarCamp, ed);
+  const nv = e.target.closest('[data-nova-camp]'); if (nv) return abreModalCamp(null, nv);
+  const ap = e.target.closest('[data-apaga-camp]'); if (ap) apagaCamp(+ap.dataset.apagaCamp);
+});
+
+/* ================= ADMIN DE ADOÇÕES (REGISTRO + ESTATÍSTICAS) ================= */
+
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const MESES_CURTO = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+/* Adoções concluídas (dados de exemplo; troque pelos reais ou cadastre pelo painel) */
+const ADOTADOS = [
+  { data: '2026-01-18', nome: 'Ana Beatriz Costa', telefone: '(16) 99100-0001', gato: 'Tom', sexo: 'Macho', idadeMeses: 4 },
+  { data: '2026-02-07', nome: 'Rafael Mendes', telefone: '(16) 99100-0002', gato: 'Mel', sexo: 'Fêmea', idadeMeses: 3 },
+  { data: '2026-02-21', nome: 'Camila Duarte', telefone: '(16) 99100-0003', gato: 'Branquinha', sexo: 'Fêmea', idadeMeses: 14 },
+  { data: '2026-03-14', nome: 'Lucas Ferreira', telefone: '(16) 99100-0004', gato: 'Garfield', sexo: 'Macho', idadeMeses: 8 },
+  { data: '2026-04-05', nome: 'Patrícia Nunes', telefone: '(16) 99100-0005', gato: 'Safira', sexo: 'Fêmea', idadeMeses: 30 },
+  { data: '2026-04-19', nome: 'Diego Martins', telefone: '(16) 99100-0006', gato: 'Fred', sexo: 'Macho', idadeMeses: 5 },
+  { data: '2026-04-26', nome: 'Juliana Prado', telefone: '(16) 99100-0007', gato: 'Estrela', sexo: 'Fêmea', idadeMeses: 2 },
+  { data: '2026-05-10', nome: 'Gustavo Alves', telefone: '(16) 99100-0008', gato: 'Rex', sexo: 'Macho', idadeMeses: 20 },
+  { data: '2026-06-13', nome: 'Larissa Gomes', telefone: '(16) 99100-0009', gato: 'Biscoito', sexo: 'Macho', idadeMeses: 7 },
+  { data: '2026-07-04', nome: 'Henrique Lopes', telefone: '(16) 99100-0010', gato: 'Amora', sexo: 'Fêmea', idadeMeses: 11 },
+  { data: '2026-07-25', nome: 'Sofia Ribeiro', telefone: '(16) 99100-0011', gato: 'Neve', sexo: 'Fêmea', idadeMeses: 3 },
+  { data: '2026-08-16', nome: 'Bruno Teixeira', telefone: '(16) 99100-0012', gato: 'Zeca', sexo: 'Macho', idadeMeses: 48 },
+  { data: '2026-09-12', nome: 'Marina Castro', telefone: '(16) 99100-0013', gato: 'Chico', sexo: 'Macho', idadeMeses: 6 },
+  { data: '2026-10-10', nome: 'Paulo Vieira', telefone: '(16) 99100-0014', gato: 'Lola', sexo: 'Fêmea', idadeMeses: 9 },
+  { data: '2026-10-24', nome: 'Aline Barros', telefone: '(16) 99100-0015', gato: 'Pingo', sexo: 'Macho', idadeMeses: 4 },
+  { data: '2026-11-08', nome: 'Renata Dias', telefone: '(16) 99100-0016', gato: 'Fofura', sexo: 'Fêmea', idadeMeses: 13 },
+].map((a, i) => ({ id: i + 1, email: '', obs: '', ...a }));
+
+let admAno = new Date().getFullYear(), admMes = null;
+const dataBR = d => d.split('-').reverse().join('/');
+const num1 = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const anosAdo = () => {
+  const s = new Set(ADOTADOS.map(a => +a.data.slice(0, 4)));
+  s.add(new Date().getFullYear()); s.add(admAno);
+  return [...s].sort((a, b) => b - a);
+};
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+paginas['admin-adocoes'] = () => `
+  <section class="secao-gatos adm">
+    <div class="wrap">
+      <div class="adm-cab">
+        <h1 class="secao-titulo">Controle de Adoções</h1>
+        <button type="button" class="btn" data-nova-ado aria-haspopup="dialog">Registrar adoção</button>
+        <a class="btn" href="#admin">Gerenciar gatinhos</a>
+        <a class="btn" href="#admin-doacoes">Gerenciar campanhas</a>
+      </div>
+      <div class="adm-sub">
+        <label class="adm-filtro">Ano: <select id="ado-ano"></select></label>
+        <button type="button" class="btn" data-baixa-ado>Baixar planilha de adotados</button>
+      </div>
+      <p class="status sr" role="status" aria-live="polite"></p>
+      <div id="ado-conteudo"></div>
+    </div>
+  </section>`;
+
+function renderAdminAdocoes() {
+  const alvo = $('#ado-conteudo'); if (!alvo) return;
+  $('#ado-ano').innerHTML = anosAdo().map(y => `<option value="${y}"${y === admAno ? ' selected' : ''}>${y}</option>`).join('');
+
+  const ano = ADOTADOS.filter(a => +a.data.slice(0, 4) === admAno);
+  const porMes = MESES.map((_, m) => ano.filter(a => +a.data.slice(5, 7) - 1 === m));
+  const cont = porMes.map(l => l.length);
+  const total = ano.length, max = Math.max(1, ...cont);
+  const hoje = new Date(), anoAtual = hoje.getFullYear();
+  const decorridos = admAno < anoAtual ? 12 : admAno === anoAtual ? hoje.getMonth() + 1 : 1;
+  const melhor = total ? cont.indexOf(Math.max(...cont)) : -1;
+
+  const dist = (titulo, chaves, fn) => `
+    <section class="painel-adm dist"><h3>${titulo}</h3><ul>
+      ${chaves.map(k => {
+        const n = ano.filter(a => fn(a) === k).length;
+        return `<li><span>${k}</span><span class="dist__trilho"><span class="dist__cheio" style="width:${total ? n / total * 100 : 0}%"></span></span><span>${n}</span></li>`;
+      }).join('')}
+    </ul></section>`;
+
+  const meses = (admMes === null ? [...porMes.keys()].reverse() : [admMes]).filter(m => porMes[m].length);
+  const listaHTML = meses.length ? meses.map(m => `
+    <section class="ado-mes" aria-labelledby="mes-${m}">
+      <h3 id="mes-${m}">${MESES[m]} <b class="falta">${plural(porMes[m].length, 'adoção', 'adoções')}</b></h3>
+      <ul class="ado-lista">
+        ${[...porMes[m]].sort((a, b) => b.data.localeCompare(a.data)).map(a => `
+          <li class="ado-item">
+            <span class="ado-item__data">${dataBR(a.data)}</span>
+            <div class="ado-item__info">
+              <span><strong>${esc(a.nome)}</strong> adotou <strong>${esc(a.gato)}</strong> <small>(${esc(a.sexo)} · ${idadeTxt(a.idadeMeses)})</small></span>
+              ${(a.telefone || a.email) ? `<small>${[a.telefone, a.email].filter(Boolean).map(esc).join(' · ')}</small>` : ''}
+              ${a.obs ? `<small>${esc(a.obs)}</small>` : ''}
+            </div>
+            <div class="ado-item__acoes">
+              <button type="button" class="btn-editar" data-ed-ado="${a.id}" aria-haspopup="dialog" aria-label="Editar adoção de ${esc(a.gato)} por ${esc(a.nome)}">Editar</button>
+              <button type="button" class="btn-remover" data-rm-ado="${a.id}" aria-label="Remover registro de ${esc(a.gato)} por ${esc(a.nome)}">Remover</button>
+            </div>
+          </li>`).join('')}
+      </ul>
+    </section>`).join('')
+    : `<p class="vazio">Nenhuma adoção registrada ${admMes !== null ? `em ${MESES[admMes]} de ` : 'em '}${admAno}. Use “Registrar adoção” para começar. 🐾</p>`;
+
+  alvo.innerHTML = `
+    <ul class="kpis">
+      <li class="kpi"><strong>${total}</strong><span>adoções em ${admAno}</span></li>
+      <li class="kpi"><strong>${melhor >= 0 ? MESES[melhor] : '—'}</strong><span>mês com mais adoções</span>${melhor >= 0 ? `<small>${plural(cont[melhor], 'adoção', 'adoções')}</small>` : ''}</li>
+      <li class="kpi"><strong>${num1(total / decorridos)}</strong><span>média por mês</span><small>${admAno === anoAtual ? `considerando ${plural(decorridos, 'mês', 'meses')} do ano` : 'considerando 12 meses'}</small></li>
+      <li class="kpi"><strong>${ADOTADOS.length}</strong><span>adoções no total</span><small>todos os anos</small></li>
+    </ul>
+
+    <section class="painel-adm">
+      <h2>Adoções por mês — ${admAno}</h2>
+      <div class="graf-scroll">
+        <div class="graf" role="group" aria-label="Adoções por mês em ${admAno}">
+          ${cont.map((n, m) => `
+            <button type="button" class="graf__col" data-mes="${m}" aria-pressed="${admMes === m}" aria-label="${MESES[m]}: ${plural(n, 'adoção', 'adoções')}">
+              <span class="graf__n">${n}</span>
+              <span class="graf__area"><span class="graf__barra" style="height:${n / max * 100}%"></span></span>
+              <span class="graf__m">${MESES_CURTO[m]}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+      <p class="graf__dica">Clique em um mês para ver só as adoções dele.</p>
+    </section>
+
+    <div class="dists">
+      ${dist('Por sexo do gatinho', ['Macho', 'Fêmea'], a => a.sexo)}
+      ${dist('Por faixa de idade', ['Filhote (até 6 meses)', 'Jovem (6 a 12 meses)', 'Adulto (1 ano ou mais)'], a => faixa(a.idadeMeses))}
+    </div>
+
+    <div class="ado-topo">
+      <h2>${admMes === null ? `Quem adotou quem em ${admAno}` : `${MESES[admMes]} de ${admAno}`}</h2>
+      ${admMes !== null ? '<button type="button" class="chip" data-limpa-mes>Mostrar todos os meses</button>' : ''}
+    </div>
+    ${listaHTML}`;
+
+  $('.status').textContent = `${plural(total, 'adoção registrada', 'adoções registradas')} em ${admAno}`;
+}
+
+function removeAdo(id) {
+  const i = ADOTADOS.findIndex(a => a.id === id); if (i < 0) return;
+  const [a] = ADOTADOS.splice(i, 1);
+  renderAdminAdocoes();
+  const b = $('#ado-conteudo button'); b && b.focus();
+  toast(`Registro de ${a.gato} foi removido.`, {
+    texto: 'Desfazer',
+    fn: () => { ADOTADOS.splice(Math.min(i, ADOTADOS.length), 0, a); renderAdminAdocoes(); toast('Registro restaurado.'); }
+  });
+}
+
+function baixaAdotados() {
+  const cols = [['data', 'Data da adoção'], ['nome', 'Nome'], ['telefone', 'Telefone'], ['email', 'E-mail'], ['gato', 'Gatinho'], ['sexo', 'Sexo'], ['idadeMeses', 'Idade (meses)'], ['obs', 'Observações']];
+  const ord = [...ADOTADOS].sort((a, b) => a.data.localeCompare(b.data));
+  const linhas = [cols.map(c => csvCel(c[1])).join(';'),
+    ...ord.map(a => cols.map(([k]) => csvCel(k === 'data' ? dataBR(a.data) : (a[k] ?? ''))).join(';'))];
+  const url = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const l = Object.assign(document.createElement('a'), { href: url, download: 'adotados.csv' });
+  document.body.append(l); l.click(); l.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Planilha de adotados baixada.');
+}
+
+/* ---- modal de registro (criado por JS, não precisa mexer no HTML) ---- */
+const modalAdo = document.createElement('div');
+modalAdo.className = 'modal'; modalAdo.id = 'modal-adocao'; modalAdo.hidden = true;
+modalAdo.setAttribute('role', 'dialog'); modalAdo.setAttribute('aria-modal', 'true'); modalAdo.setAttribute('aria-labelledby', 'o-modal-titulo');
+modalAdo.innerHTML = `
+  <div class="modal__card modal__card--simples">
+    <button type="button" class="modal__close" aria-label="Fechar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="modal__info">
+      <h2 id="o-modal-titulo"></h2>
+      <label class="campo-adm">Nome de quem adotou
+        <input id="o-nome" class="edit" maxlength="80" autocomplete="off"></label>
+      <div class="valores">
+        <label class="campo-adm">Telefone
+          <input id="o-tel" class="edit" type="tel" inputmode="numeric" placeholder="(16) 91234-5678" autocomplete="off"></label>
+        <label class="campo-adm">E-mail
+          <input id="o-email" class="edit" type="email" autocomplete="off"></label>
+      </div>
+      <div class="valores">
+        <label class="campo-adm">Gatinho adotado
+          <input id="o-gato" class="edit" list="o-lista-gatos" maxlength="60" autocomplete="off"><datalist id="o-lista-gatos"></datalist></label>
+        <label class="campo-adm">Data da adoção
+          <input id="o-data" class="edit" type="date"></label>
+      </div>
+      <div class="valores">
+        <label class="campo-adm">Sexo do gatinho
+          <select id="o-sexo" class="edit"><option>Macho</option><option>Fêmea</option></select></label>
+        <label class="campo-adm">Idade na adoção (meses)
+          <input id="o-idade" class="edit" type="number" min="0" step="1" inputmode="numeric"></label>
+      </div>
+      <label class="campo-adm">Observações (opcional)
+        <textarea id="o-obs" class="edit" rows="3" maxlength="300"></textarea></label>
+      <label class="check" id="o-retira-box"><input type="checkbox" id="o-retira"> Retirar este gatinho da lista de disponíveis (ele vai para a lixeira e dá para desfazer)</label>
+      <small class="erro" id="o-erro" role="alert"></small>
+      <div class="modal__acoes">
+        <button type="button" class="btn" id="o-salvar"></button>
+        <button type="button" class="btn btn--apagar" id="o-apagar">Remover registro</button>
+      </div>
+    </div>
+  </div>`;
+document.body.append(modalAdo);
+
+let rascO = null, sujoO = false, gatilhoO = null;
+const oo = s => $(s, modalAdo);
+const achaGato = nome => { const n = normaliza(nome.trim()); return n ? GATOS.find(g => normaliza(g.nome) === n) : null; };
+
+function atualizaGatoModal() {
+  const g = achaGato(oo('#o-gato').value);
+  oo('#o-retira-box').hidden = !g;
+  if (!g) oo('#o-retira').checked = false;
+  return g;
+}
+
+function abreModalAdo(id, origem) {
+  const a = id ? ADOTADOS.find(x => x.id === id) : null;
+  if (id && !a) return;
+  gatilhoO = origem;
+  rascO = a ? { ...a } : { id: null, data: hojeISO(), nome: '', telefone: '', email: '', gato: '', sexo: 'Macho', idadeMeses: '', obs: '' };
+  sujoO = false;
+  oo('#o-lista-gatos').innerHTML = [...GATOS, ...LIXEIRA].map(g => `<option value="${esc(g.nome)}">`).join('');
+  oo('#o-modal-titulo').textContent = a ? 'Editar adoção' : 'Registrar adoção';
+  oo('#o-nome').value = rascO.nome; oo('#o-tel').value = rascO.telefone; oo('#o-email').value = rascO.email;
+  oo('#o-gato').value = rascO.gato; oo('#o-data').value = rascO.data;
+  oo('#o-sexo').value = rascO.sexo; oo('#o-idade').value = rascO.idadeMeses; oo('#o-obs').value = rascO.obs;
+  oo('#o-retira').checked = false;
+  oo('#o-erro').textContent = '';
+  oo('#o-apagar').hidden = !a;
+  oo('#o-salvar').textContent = a ? 'Salvar alterações' : 'Registrar adoção';
+  atualizaGatoModal();
+  modalAdo.hidden = false;
+  document.body.classList.add('travado');
+  oo('.modal__close').focus();
+}
+function fechaModalAdo(forcar) {
+  if (!forcar && sujoO && !confirm('Descartar as alterações que você fez?')) return;
+  modalAdo.hidden = true; sujoO = false;
+  document.body.classList.remove('travado');
+  if (gatilhoO && document.contains(gatilhoO)) gatilhoO.focus();
+  else { const b = $('#ado-conteudo button'); b && b.focus(); }
+}
+
+oo('.modal__close').addEventListener('click', () => fechaModalAdo());
+modalAdo.addEventListener('click', e => { if (e.target === modalAdo) fechaModalAdo(); });
+modalAdo.addEventListener('input', () => { sujoO = true; });
+oo('#o-gato').addEventListener('input', () => {
+  const g = atualizaGatoModal();
+  if (g) { oo('#o-sexo').value = g.sexo; oo('#o-idade').value = g.idadeMeses; }
+});
+
+oo('#o-salvar').addEventListener('click', () => {
+  const erro = oo('#o-erro');
+  const nome = oo('#o-nome').value.trim(), gato = oo('#o-gato').value.trim(), data = oo('#o-data').value, idade = oo('#o-idade').value;
+  if (!nome) { erro.textContent = 'Informe o nome de quem adotou.'; return oo('#o-nome').focus(); }
+  if (!gato) { erro.textContent = 'Informe qual gatinho foi adotado.'; return oo('#o-gato').focus(); }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) { erro.textContent = 'Informe a data da adoção.'; return oo('#o-data').focus(); }
+  if (idade === '' || +idade < 0) { erro.textContent = 'Informe a idade do gatinho em meses.'; return oo('#o-idade').focus(); }
+  erro.textContent = '';
+  Object.assign(rascO, {
+    nome, gato, data, telefone: oo('#o-tel').value.trim(), email: oo('#o-email').value.trim(),
+    sexo: oo('#o-sexo').value, idadeMeses: Math.round(+idade), obs: oo('#o-obs').value.trim(),
+  });
+  const nova = !rascO.id;
+  if (nova) { rascO.id = Math.max(0, ...ADOTADOS.map(a => a.id)) + 1; ADOTADOS.push(rascO); }
+  else ADOTADOS[ADOTADOS.findIndex(a => a.id === rascO.id)] = rascO;
+
+  const catRetirar = !oo('#o-retira-box').hidden && oo('#o-retira').checked ? achaGato(gato) : null;
+  admAno = +data.slice(0, 4); admMes = null;
+  renderAdminAdocoes(); fechaModalAdo(true);
+  if (catRetirar) apaga(catRetirar.id);
+  else toast(nova ? `Adoção de ${gato} registrada.` : 'Alterações salvas.');
+});
+oo('#o-apagar').addEventListener('click', () => { const id = rascO.id; fechaModalAdo(true); removeAdo(id); });
+
+main.addEventListener('change', e => {
+  if (e.target.id === 'ado-ano') { admAno = +e.target.value; admMes = null; renderAdminAdocoes(); $('#ado-ano').focus(); }
+});
+main.addEventListener('click', e => {
+  if (!$('#ado-conteudo')) return;
+  if (e.target.closest('[data-baixa-ado]')) return baixaAdotados();
+  const nv = e.target.closest('[data-nova-ado]'); if (nv) return abreModalAdo(null, nv);
+  const ed = e.target.closest('[data-ed-ado]'); if (ed) return abreModalAdo(+ed.dataset.edAdo, ed);
+  const rm = e.target.closest('[data-rm-ado]'); if (rm) return removeAdo(+rm.dataset.rmAdo);
+  const mes = e.target.closest('[data-mes]');
+  if (mes) {
+    const m = +mes.dataset.mes;
+    admMes = admMes === m ? null : m;
+    renderAdminAdocoes();
+    const b = $(`[data-mes="${m}"]`); b && b.focus();
+    return;
+  }
+  if (e.target.closest('[data-limpa-mes]')) { admMes = null; renderAdminAdocoes(); const b = $('[data-mes]'); b && b.focus(); }
 });
 
 rotear();
