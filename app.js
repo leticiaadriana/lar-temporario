@@ -391,17 +391,30 @@ function iniciaForm() {
     abas.forEach((a, j) => { a.setAttribute('aria-selected', j === i); a.disabled = j > max; });
     btn.textContent = i === passos.length - 1 ? 'Enviar' : 'Próximo';
   };
-  const valida = () => {
+  // Marca os erros de uma etapa e devolve o primeiro campo inválido dela (ou null).
+  const validaPasso = p => {
     let primeiro = null;
-    $$('input, textarea', passos[atual]).forEach(c => {
+    $$('input, textarea', p).forEach(c => {
       const erro = c.closest('.cf').querySelector('.erro');
       const ok = c.checkValidity();
       c.setAttribute('aria-invalid', !ok);
       erro.textContent = ok ? '' : (c.validity.valueMissing ? 'Preencha este campo.' : 'Confira o formato deste campo.');
       if (!ok && !primeiro) primeiro = c;
     });
-    primeiro && primeiro.focus();
-    return !primeiro;
+    return primeiro;
+  };
+  // Valida da primeira etapa até a atual (no "Enviar", todas). Se houver erro,
+  // abre a primeira etapa com problema e foca o primeiro campo inválido dela.
+  const valida = () => {
+    let primeiro = null, passoErro = -1;
+    passos.slice(0, atual + 1).forEach((p, i) => {
+      const c = validaPasso(p);
+      if (c && !primeiro) { primeiro = c; passoErro = i; }
+    });
+    if (!primeiro) return true;
+    if (passoErro !== atual) mostra(passoErro);
+    primeiro.focus();
+    return false;
   };
   f.addEventListener('input', e => {
     if (e.target.checkValidity()) { e.target.setAttribute('aria-invalid', 'false'); e.target.closest('.cf').querySelector('.erro').textContent = ''; }
