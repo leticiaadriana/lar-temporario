@@ -230,26 +230,26 @@ Object.assign(paginas, {
         <h2 id="form-tit">Formulário de interesse</h2>
         <div class="form__passos">
           <div class="passo">
-            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-como">Como conheceu o Projeto Lar Temporário?</label><input id="f-como" name="como" required><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro"></small></div>
+            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-como">Como conheceu o Projeto Lar Temporário?</label><input id="f-como" name="como" required><small class="erro"></small></div>
           </div>
           <div class="passo" hidden>
             <fieldset class="cf"><legend>Você já tem gatos em casa?</legend>
               <label class="op"><input type="radio" name="tem" value="sim" required> Sim</label>
               <label class="op"><input type="radio" name="tem" value="nao"> Não</label>
-              <small class="erro" role="alert"></small></fieldset>
-            <div class="cf"><label for="f-exp">Qual a sua experiência com gatos?</label><textarea id="f-exp" name="exp" rows="3" required></textarea><small class="erro" role="alert"></small></div>
+              <small class="erro"></small></fieldset>
+            <div class="cf"><label for="f-exp">Qual a sua experiência com gatos?</label><textarea id="f-exp" name="exp" rows="3" required></textarea><small class="erro"></small></div>
           </div>
           <div class="passo" hidden>
             <fieldset class="cf"><legend>Qual tipo de voluntariado você prefere?</legend>
               <label class="op"><input type="radio" name="tipo" value="soc" required> Socialização</label>
               <label class="op"><input type="radio" name="tipo" value="limp"> Organização e Limpeza</label>
               <label class="op"><input type="radio" name="tipo" value="ambos"> Os dois</label>
-              <small class="erro" role="alert"></small></fieldset>
-            <div class="cf"><label for="f-disp">Quais dias e horários você tem disponíveis?</label><input id="f-disp" name="disp" required><small class="erro" role="alert"></small></div>
+              <small class="erro"></small></fieldset>
+            <div class="cf"><label for="f-disp">Quais dias e horários você tem disponíveis?</label><input id="f-disp" name="disp" required><small class="erro"></small></div>
           </div>
         </div>
         <div class="abas" role="tablist" aria-label="Etapas do formulário">
@@ -343,21 +343,21 @@ Object.assign(paginas, {
         <h2 id="form-tit">Formulário de interesse</h2>
         <div class="form__passos">
           <div class="passo">
-            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${esc(g.nome)}">`).join('')}</datalist><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro"></small></div>
+            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${esc(g.nome)}">`).join('')}</datalist><small class="erro"></small></div>
           </div>
           <div class="passo" hidden>
-            <fieldset class="cf"><legend>Você mora em:</legend>${radios('moradia', [['casa', 'Casa'], ['apto', 'Apartamento']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>A moradia tem telas de proteção em janelas e sacadas?</legend>${radios('telas', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>Todos os moradores concordam com a adoção?</legend>${radios('concordam', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
+            <fieldset class="cf"><legend>Você mora em:</legend>${radios('moradia', [['casa', 'Casa'], ['apto', 'Apartamento']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>A moradia tem telas de proteção em janelas e sacadas?</legend>${radios('telas', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>Todos os moradores concordam com a adoção?</legend>${radios('concordam', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
           </div>
           <div class="passo" hidden>
-            <fieldset class="cf"><legend>Você tem outros animais em casa?</legend>${radios('outros', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>Você se compromete com vacinas, castração e cuidados veterinários?</legend>${radios('cuidados', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>Aceita receber uma visita de verificação?</legend>${radios('visita', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
+            <fieldset class="cf"><legend>Você tem outros animais em casa?</legend>${radios('outros', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>Você se compromete com vacinas, castração e cuidados veterinários?</legend>${radios('cuidados', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>Aceita receber uma visita de verificação?</legend>${radios('visita', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
           </div>
         </div>
         <div class="abas" role="tablist" aria-label="Etapas do formulário">
@@ -383,6 +383,9 @@ function toast(msg, acao) {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Erro identificável sem depender da cor: ícone + prefixo "Erro:" + mensagem.
+const ICO_ERRO = '<svg class="erro__ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M12 6.8v6.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.5" fill="#fff"/></svg>';
+const textoErro = msg => `${ICO_ERRO}<span><strong>Erro:</strong> ${esc(msg)}</span>`;
 // Telefone brasileiro com DDD, em qualquer formatação. Devolve só os dígitos (sem o 55 do país)
 // ou null se for inválido: sem letras; DDD não começa com 0; celular = 11 dígitos com o 3º igual a 9;
 // fixo = 10 dígitos com o 3º de 2 a 5.
@@ -477,11 +480,38 @@ function iniciaForm() {
   const emailRuim = c => c.type === 'email' && !!c.value.trim() && !EMAIL_RE.test(c.value.trim());
   const telRuim = c => c.type === 'tel' && !!c.value.trim() && !telDigitos(c.value);
   const campoOk = c => !vazio(c) && !emailRuim(c) && !telRuim(c) && c.checkValidity();
-  const msgErro = c => vazio(c) ? 'Preencha este campo.'
+  const msgErro = c => c.type === 'radio' ? 'Escolha uma opção.'
+    : vazio(c) ? 'Preencha este campo.'
     : c.type === 'email' ? 'Informe um e-mail válido, por exemplo nome@dominio.com'
     : c.type === 'tel' ? 'Informe um telefone com DDD, por exemplo (11) 98765-4321'
-    : 'Confira o formato deste campo.';
-  const campos = p => $$('input:not([type=hidden]), textarea', p);
+    : c.validationMessage;
+  const SEL_CAMPO = 'input:not([type=hidden]), textarea';
+  const campos = p => $$(SEL_CAMPO, p);
+  // Cada campo (ou grupo de opções) tem o seu elemento de erro logo abaixo, com id "erro-<id do campo>"
+  // (ou "erro-<name>" nos grupos de opções), ligado ao campo por aria-describedby.
+  $$('.cf', f).forEach(cf => {
+    const cs = campos(cf), erro = $('.erro', cf);
+    erro.id = `erro-${cs[0].type === 'radio' ? cs[0].name : cs[0].id}`;
+    cs.forEach(c => c.setAttribute('aria-describedby', erro.id));
+  });
+  const erroDe = c => $('.erro', c.closest('.cf'));
+  const grupo = c => c.type === 'radio' ? $$(`input[name="${c.name}"]`, f) : [c];
+  // Mostra ou esconde o erro de um campo, conforme ele está agora. Devolve se está válido.
+  const marca = c => {
+    const ok = campoOk(c);
+    grupo(c).forEach(x => x.setAttribute('aria-invalid', !ok));
+    erroDe(c).innerHTML = ok ? '' : textoErro(msgErro(c));
+    return ok;
+  };
+  // Resumo no topo do formulário: aparece no envio com erros e se atualiza conforme os campos são corrigidos.
+  const resumo = document.createElement('p');
+  resumo.className = 'form__resumo'; resumo.setAttribute('role', 'alert');
+  $('.form__passos', f).before(resumo);
+  const atualizaResumo = (noEnvio = false) => {
+    if (!noEnvio && !resumo.textContent) return;
+    const n = $$('.cf .erro', f).filter(e => e.textContent).length;
+    resumo.innerHTML = n ? textoErro(`${n} ${n === 1 ? 'campo precisa' : 'campos precisam'} de correção.`) : '';
+  };
   // No envio (nunca durante a digitação, para não mexer no cursor): tira espaços do início e do fim.
   // Telefone válido: o campo visível fica formatado e o oculto name="tel" guarda só os dígitos.
   const aparaPasso = p => campos(p).filter(ehTexto).forEach(c => {
@@ -496,13 +526,7 @@ function iniciaForm() {
   // Marca os erros de uma etapa e devolve o primeiro campo inválido dela (ou null).
   const validaPasso = p => {
     let primeiro = null;
-    campos(p).forEach(c => {
-      const erro = c.closest('.cf').querySelector('.erro');
-      const ok = campoOk(c);
-      c.setAttribute('aria-invalid', !ok);
-      erro.textContent = ok ? '' : msgErro(c);
-      if (!ok && !primeiro) primeiro = c;
-    });
+    campos(p).forEach(c => { if (!marca(c) && !primeiro) primeiro = c; });
     return primeiro;
   };
   // Valida da primeira etapa até a atual (no "Enviar", todas). Se houver erro,
@@ -514,13 +538,24 @@ function iniciaForm() {
       const c = validaPasso(p);
       if (c && !primeiro) { primeiro = c; passoErro = i; }
     });
+    atualizaResumo(true);
     if (!primeiro) return true;
     if (passoErro !== atual) mostra(passoErro);
     primeiro.focus();
     return false;
   };
+  // "Tocado" = o usuário mudou o valor. Só esses mostram erro ao sair do campo.
+  const tocados = new Set();
+  const chave = c => c.type === 'radio' ? c.name : c;
   f.addEventListener('input', e => {
-    if (campoOk(e.target)) { e.target.setAttribute('aria-invalid', 'false'); e.target.closest('.cf').querySelector('.erro').textContent = ''; }
+    const c = e.target; if (!c.matches(SEL_CAMPO)) return;
+    tocados.add(chave(c));
+    // Com erro visível: some assim que o campo fica válido (ou o texto se ajusta ao problema atual).
+    if (erroDe(c).textContent) { marca(c); atualizaResumo(); }
+  });
+  f.addEventListener('focusout', e => {
+    const c = e.target; if (!c.matches(SEL_CAMPO) || !tocados.has(chave(c))) return;
+    marca(c); atualizaResumo();
   });
   abas.forEach((a, j) => a.addEventListener('click', () => mostra(j)));
   $$('input[type=tel]', f).forEach(mascaraTel);

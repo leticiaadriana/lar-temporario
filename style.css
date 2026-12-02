@@ -170,6 +170,10 @@ body.travado{overflow:hidden}
 .cf .op{display:flex;gap:.6rem;align-items:center;padding:.3rem 0;cursor:pointer}
 .cf .op input{accent-color:var(--roxo);width:20px;height:20px}
 .erro{color:#b3211a;font-weight:700;min-height:1em;font-size:.85rem}
+.cf .erro{display:flex;align-items:flex-start;gap:.35rem;line-height:1.35}
+.erro__ico{flex:none;margin-top:.05rem}
+.form__resumo{display:flex;align-items:center;gap:.5rem;width:min(590px,100%);margin-bottom:1rem;padding:.65rem .9rem;background:#fff;color:#b3211a;border:2px solid currentColor;border-left-width:8px;border-radius:12px;font-weight:700}
+.form__resumo:empty{display:none}
 .abas{display:flex;width:min(600px,100%);border:3px solid var(--roxo);border-radius:99px;overflow:hidden;margin:.5rem 0 1rem}
 .abas button{flex:1;background:#b9b9b9;color:var(--roxo);border:0;padding:.55rem .3rem;font-family:var(--titulo);font-weight:600;font-size:1.1rem;cursor:pointer;transition:background .2s}
 .abas button[aria-selected=true]{background:var(--roxo);color:#fff}
