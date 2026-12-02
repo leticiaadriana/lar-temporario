@@ -391,14 +391,22 @@ function iniciaForm() {
     abas.forEach((a, j) => { a.setAttribute('aria-selected', j === i); a.disabled = j > max; });
     btn.textContent = i === passos.length - 1 ? 'Enviar' : 'Próximo';
   };
+  const ehTexto = c => c.type !== 'radio' && c.type !== 'checkbox';
+  // Campo obrigatório preenchido só com espaços conta como vazio.
+  const vazio = c => c.validity.valueMissing || (c.required && ehTexto(c) && !c.value.trim());
+  const campoOk = c => !vazio(c) && c.checkValidity();
+  // Tira espaços do início e do fim (só no envio, para não mexer no cursor durante a digitação).
+  const aparaPasso = p => $$('input, textarea', p).filter(ehTexto).forEach(c => {
+    const t = c.value.trim(); if (t !== c.value) c.value = t;
+  });
   // Marca os erros de uma etapa e devolve o primeiro campo inválido dela (ou null).
   const validaPasso = p => {
     let primeiro = null;
     $$('input, textarea', p).forEach(c => {
       const erro = c.closest('.cf').querySelector('.erro');
-      const ok = c.checkValidity();
+      const ok = campoOk(c);
       c.setAttribute('aria-invalid', !ok);
-      erro.textContent = ok ? '' : (c.validity.valueMissing ? 'Preencha este campo.' : 'Confira o formato deste campo.');
+      erro.textContent = ok ? '' : (vazio(c) ? 'Preencha este campo.' : 'Confira o formato deste campo.');
       if (!ok && !primeiro) primeiro = c;
     });
     return primeiro;
@@ -408,6 +416,7 @@ function iniciaForm() {
   const valida = () => {
     let primeiro = null, passoErro = -1;
     passos.slice(0, atual + 1).forEach((p, i) => {
+      aparaPasso(p);
       const c = validaPasso(p);
       if (c && !primeiro) { primeiro = c; passoErro = i; }
     });
@@ -417,7 +426,7 @@ function iniciaForm() {
     return false;
   };
   f.addEventListener('input', e => {
-    if (e.target.checkValidity()) { e.target.setAttribute('aria-invalid', 'false'); e.target.closest('.cf').querySelector('.erro').textContent = ''; }
+    if (campoOk(e.target)) { e.target.setAttribute('aria-invalid', 'false'); e.target.closest('.cf').querySelector('.erro').textContent = ''; }
   });
   abas.forEach((a, j) => a.addEventListener('click', () => mostra(j)));
   f.addEventListener('submit', e => {
