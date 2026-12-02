@@ -231,7 +231,7 @@ Object.assign(paginas, {
         <div class="form__passos">
           <div class="passo">
             <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-como">Como conheceu o Projeto Lar Temporário?</label><input id="f-como" name="como" required><small class="erro" role="alert"></small></div>
@@ -344,7 +344,7 @@ Object.assign(paginas, {
         <div class="form__passos">
           <div class="passo">
             <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
             <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${esc(g.nome)}">`).join('')}</datalist><small class="erro" role="alert"></small></div>
@@ -386,16 +386,80 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Telefone brasileiro com DDD, em qualquer formatação. Devolve só os dígitos (sem o 55 do país)
 // ou null se for inválido: sem letras; DDD não começa com 0; celular = 11 dígitos com o 3º igual a 9;
 // fixo = 10 dígitos com o 3º de 2 a 5.
+const soDigitos = v => v.replace(/\D/g, '');
+// 12 ou 13 dígitos começando com 55 = número com o código do país; tira o 55.
+const tira55 = d => (d.length === 12 || d.length === 13) && d.startsWith('55') ? d.slice(2) : d;
 const telDigitos = valor => {
   const t = valor.trim();
   if (/\p{L}/u.test(t)) return null;
-  let d = t.replace(/\D/g, '');
-  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+  const d = tira55(soDigitos(t));
   if (d[0] === '0') return null;
   const celular = d.length === 11 && d[2] === '9';
   const fixo = d.length === 10 && d[2] >= '2' && d[2] <= '5';
   return celular || fixo ? d : null;
 };
+
+/* ---- máscara de telefone: (DD) XXXX-XXXX até 10 dígitos, (DD) XXXXX-XXXX com 11 ---- */
+// Só formata; os separadores só aparecem quando há dígito depois deles.
+function formatPhone(digitos) {
+  const d = soDigitos(digitos).slice(0, 11);
+  if (d.length <= 2) return d && `(${d}`;
+  const ddd = `(${d.slice(0, 2)}) `, resto = d.slice(2);
+  if (d.length <= 6) return ddd + resto;
+  const corte = d.length === 11 ? 5 : 4;
+  return `${ddd}${resto.slice(0, corte)}-${resto.slice(corte)}`;
+}
+// Posição logo depois do n-ésimo dígito do texto formatado (para manter o cursor).
+const posDoDigito = (texto, n) => {
+  if (n <= 0) return 0;
+  for (let i = 0, k = 0; i < texto.length; i++) if (/\d/.test(texto[i]) && ++k === n) return i + 1;
+  return texto.length;
+};
+// Aplica os dígitos ao campo, formatados, com o cursor depois de `antes` dígitos.
+function aplicaTel(el, digitos, antes) {
+  const d = tira55(digitos);
+  antes = Math.max(0, antes - (digitos.length - d.length));
+  el.value = formatPhone(d);
+  if (document.activeElement === el) { const p = posDoDigito(el.value, Math.min(antes, 11)); el.setSelectionRange(p, p); }
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function mascaraTel(el) {
+  // Digitar, apagar e colar são tratados aqui, sobre os dígitos, para o cursor não pular e o
+  // Backspace logo depois de ")", " " ou "-" apagar o dígito anterior em vez do separador.
+  el.addEventListener('beforeinput', e => {
+    const v = el.value, ini = el.selectionStart, fim = el.selectionEnd;
+    if (ini === null) return;
+    const antes = soDigitos(v.slice(0, ini)), depois = soDigitos(v.slice(fim));
+    if (e.inputType === 'insertText') {
+      e.preventDefault();
+      const novo = soDigitos(e.data || '');
+      if (!novo) return;
+      const d = antes + novo + depois;
+      if (tira55(d).length > 11) return; // número completo: ignora o dígito a mais
+      aplicaTel(el, d, antes.length + novo.length);
+    } else if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
+      e.preventDefault();
+      if (ini !== fim) return aplicaTel(el, antes + depois, antes.length);
+      if (e.inputType === 'deleteContentBackward') {
+        if (antes) aplicaTel(el, antes.slice(0, -1) + depois, antes.length - 1);
+      } else if (depois) aplicaTel(el, antes + depois.slice(1), antes.length);
+    }
+  });
+  el.addEventListener('paste', e => {
+    const texto = (e.clipboardData || window.clipboardData)?.getData('text');
+    if (texto == null) return;
+    e.preventDefault();
+    const v = el.value, ini = el.selectionStart ?? v.length, fim = el.selectionEnd ?? v.length;
+    const antes = soDigitos(v.slice(0, ini)), novo = soDigitos(texto);
+    aplicaTel(el, (antes + novo + soDigitos(v.slice(fim))).slice(0, 13), antes.length + novo.length);
+  });
+  // Rede de segurança para o resto (preenchimento automático, teclado com composição, recortar, desfazer).
+  el.addEventListener('input', () => {
+    const v = el.value, d = soDigitos(v);
+    if (formatPhone(tira55(d)) === v) return;
+    aplicaTel(el, d.slice(0, 13), soDigitos(v.slice(0, el.selectionStart ?? v.length)).length);
+  });
+}
 
 function iniciaForm() {
   const f = $('.form'), passos = $$('.passo', f), abas = $$('.abas button', f), btn = $('.form__prox', f);
@@ -417,16 +481,22 @@ function iniciaForm() {
     : c.type === 'email' ? 'Informe um e-mail válido, por exemplo nome@dominio.com'
     : c.type === 'tel' ? 'Informe um telefone com DDD, por exemplo (11) 98765-4321'
     : 'Confira o formato deste campo.';
-  // No envio (nunca durante a digitação, para não mexer no cursor): tira espaços do início e do fim
-  // e guarda o telefone válido só com dígitos. Telefone inválido fica como digitado.
-  const aparaPasso = p => $$('input, textarea', p).filter(ehTexto).forEach(c => {
-    const t = c.type === 'tel' ? (telDigitos(c.value) || c.value.trim()) : c.value.trim();
+  const campos = p => $$('input:not([type=hidden]), textarea', p);
+  // No envio (nunca durante a digitação, para não mexer no cursor): tira espaços do início e do fim.
+  // Telefone válido: o campo visível fica formatado e o oculto name="tel" guarda só os dígitos.
+  const aparaPasso = p => campos(p).filter(ehTexto).forEach(c => {
+    let t = c.value.trim();
+    if (c.type === 'tel') {
+      const d = telDigitos(t);
+      if (d) t = formatPhone(d);
+      const oculto = $('[data-tel-digitos]', c.closest('.cf')); if (oculto) oculto.value = d || '';
+    }
     if (t !== c.value) c.value = t;
   });
   // Marca os erros de uma etapa e devolve o primeiro campo inválido dela (ou null).
   const validaPasso = p => {
     let primeiro = null;
-    $$('input, textarea', p).forEach(c => {
+    campos(p).forEach(c => {
       const erro = c.closest('.cf').querySelector('.erro');
       const ok = campoOk(c);
       c.setAttribute('aria-invalid', !ok);
@@ -453,6 +523,7 @@ function iniciaForm() {
     if (campoOk(e.target)) { e.target.setAttribute('aria-invalid', 'false'); e.target.closest('.cf').querySelector('.erro').textContent = ''; }
   });
   abas.forEach((a, j) => a.addEventListener('click', () => mostra(j)));
+  $$('input[type=tel]', f).forEach(mascaraTel);
   f.addEventListener('submit', e => {
     e.preventDefault();
     if (!valida()) return;
