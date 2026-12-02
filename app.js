@@ -30,7 +30,7 @@ const GATOS = [
   { nome: 'Maya', sexo: 'Fêmea', idadeMeses: 6, foto: 'cat12.jpg', descricao: 'Maya é falante e adora conversar com miados curtos. Segue a pessoa pela casa e é a primeira a aparecer quando ouve o barulho do pote de ração.' },
 ].map(({ foto, ...g }, i) => ({ id: i + 1, ...g, fotos: ['assets/cats/' + foto] }));
 const faixa = m => (m < 6 ? 'Filhote (até 6 meses)' : m < 12 ? 'Jovem (6 a 12 meses)' : 'Adulto (1 ano ou mais)');
-const idadeTxt = m => (m >= 12 ? `${Math.floor(m / 12)} ${m >= 24 ? 'anos' : 'ano'}` : `${m} meses`);
+const idadeTxt = m => (m >= 12 ? `${Math.floor(m / 12)} ${m >= 24 ? 'anos' : 'ano'}` : `${m} ${m === 1 ? 'mês' : 'meses'}`);
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,9 +39,9 @@ const normaliza = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const cardHTML = g => `
-  <li><button class="card" data-id="${g.id}" aria-haspopup="dialog" aria-label="Ver detalhes de ${g.nome}">
+  <li><button class="card" data-id="${g.id}" aria-haspopup="dialog" aria-label="Ver detalhes de ${esc(g.nome)}">
     ${img(g.fotos[0] || FOTO, '')}
-    <span class="card__corpo"><h3>${g.nome}</h3><p>${g.sexo} · ${idadeTxt(g.idadeMeses)}. ${g.descricao}</p></span>
+    <span class="card__corpo"><span class="card__nome">${esc(g.nome)}</span><span class="card__txt">${esc(g.sexo)} · ${idadeTxt(g.idadeMeses)}. ${esc(g.descricao)}</span></span>
   </button></li>`;
 
 const imgc = (src, alt, cls = '') => `<img src="${src}" alt="${alt.replace(/"/g, '&quot;')}"${cls ? ` class="${cls}"` : ''}>`;
@@ -114,7 +114,7 @@ const paginas = {
       <div class="wrap">
         <h1 class="secao-titulo" style="color:var(--vermelho)">Conheça os gatinhos disponíveis!</h1>
         <form class="busca" role="search" onsubmit="return false">
-          <label class="campo"><span class="sr" hidden>Buscar</span>
+          <label class="campo"><span class="sr">Buscar</span>
             <input id="busca" type="search" placeholder="Buscar" autocomplete="off">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
           </label>
@@ -230,26 +230,26 @@ Object.assign(paginas, {
         <h2 id="form-tit">Formulário de interesse</h2>
         <div class="form__passos">
           <div class="passo">
-            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" pattern="\\(?\\d{2}\\)?\\s?9?\\d{4}-?\\d{4}" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-como">Como conheceu o Projeto Lar Temporário?</label><input id="f-como" name="como" required><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro"></small></div>
+            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-como">Como conheceu o Projeto Lar Temporário?</label><input id="f-como" name="como" required><small class="erro"></small></div>
           </div>
           <div class="passo" hidden>
             <fieldset class="cf"><legend>Você já tem gatos em casa?</legend>
               <label class="op"><input type="radio" name="tem" value="sim" required> Sim</label>
               <label class="op"><input type="radio" name="tem" value="nao"> Não</label>
-              <small class="erro" role="alert"></small></fieldset>
-            <div class="cf"><label for="f-exp">Qual a sua experiência com gatos?</label><textarea id="f-exp" name="exp" rows="3" required></textarea><small class="erro" role="alert"></small></div>
+              <small class="erro"></small></fieldset>
+            <div class="cf"><label for="f-exp">Qual a sua experiência com gatos?</label><textarea id="f-exp" name="exp" rows="3" required></textarea><small class="erro"></small></div>
           </div>
           <div class="passo" hidden>
             <fieldset class="cf"><legend>Qual tipo de voluntariado você prefere?</legend>
               <label class="op"><input type="radio" name="tipo" value="soc" required> Socialização</label>
               <label class="op"><input type="radio" name="tipo" value="limp"> Organização e Limpeza</label>
               <label class="op"><input type="radio" name="tipo" value="ambos"> Os dois</label>
-              <small class="erro" role="alert"></small></fieldset>
-            <div class="cf"><label for="f-disp">Quais dias e horários você tem disponíveis?</label><input id="f-disp" name="disp" required><small class="erro" role="alert"></small></div>
+              <small class="erro"></small></fieldset>
+            <div class="cf"><label for="f-disp">Quais dias e horários você tem disponíveis?</label><input id="f-disp" name="disp" required><small class="erro"></small></div>
           </div>
         </div>
         <div class="abas" role="tablist" aria-label="Etapas do formulário">
@@ -343,21 +343,21 @@ Object.assign(paginas, {
         <h2 id="form-tit">Formulário de interesse</h2>
         <div class="form__passos">
           <div class="passo">
-            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" pattern="\\(?\\d{2}\\)?\\s?9?\\d{4}-?\\d{4}" placeholder="(16) 91234-5678" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro" role="alert"></small></div>
-            <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${g.nome}">`).join('')}</datalist><small class="erro" role="alert"></small></div>
+            <div class="cf"><label for="f-nome">Nome completo:</label><input id="f-nome" name="nome" autocomplete="name" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-tel">Telefone (DDD + número):</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(16) 91234-5678" required><input type="hidden" name="tel" data-tel-digitos><small class="erro"></small></div>
+            <div class="cf"><label for="f-email">E-mail:</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-end">Endereço completo:</label><input id="f-end" name="end" autocomplete="street-address" required><small class="erro"></small></div>
+            <div class="cf"><label for="f-gato">Gatinho(a) que tem interesse:</label><input id="f-gato" name="gato" list="lista-gatos" required><datalist id="lista-gatos">${GATOS.map(g => `<option value="${esc(g.nome)}">`).join('')}</datalist><small class="erro"></small></div>
           </div>
           <div class="passo" hidden>
-            <fieldset class="cf"><legend>Você mora em:</legend>${radios('moradia', [['casa', 'Casa'], ['apto', 'Apartamento']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>A moradia tem telas de proteção em janelas e sacadas?</legend>${radios('telas', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>Todos os moradores concordam com a adoção?</legend>${radios('concordam', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
+            <fieldset class="cf"><legend>Você mora em:</legend>${radios('moradia', [['casa', 'Casa'], ['apto', 'Apartamento']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>A moradia tem telas de proteção em janelas e sacadas?</legend>${radios('telas', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>Todos os moradores concordam com a adoção?</legend>${radios('concordam', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
           </div>
           <div class="passo" hidden>
-            <fieldset class="cf"><legend>Você tem outros animais em casa?</legend>${radios('outros', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>Você se compromete com vacinas, castração e cuidados veterinários?</legend>${radios('cuidados', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
-            <fieldset class="cf"><legend>Aceita receber uma visita de verificação?</legend>${radios('visita', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro" role="alert"></small></fieldset>
+            <fieldset class="cf"><legend>Você tem outros animais em casa?</legend>${radios('outros', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>Você se compromete com vacinas, castração e cuidados veterinários?</legend>${radios('cuidados', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
+            <fieldset class="cf"><legend>Aceita receber uma visita de verificação?</legend>${radios('visita', [['sim', 'Sim'], ['nao', 'Não']])}<small class="erro"></small></fieldset>
           </div>
         </div>
         <div class="abas" role="tablist" aria-label="Etapas do formulário">
@@ -382,6 +382,88 @@ function toast(msg, acao) {
   clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), acao ? 6000 : 2800);
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Erro identificável sem depender da cor: ícone + prefixo "Erro:" + mensagem.
+const ICO_ERRO = '<svg class="erro__ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M12 6.8v6.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.5" fill="#fff"/></svg>';
+const textoErro = msg => `${ICO_ERRO}<span><strong>Erro:</strong> ${esc(msg)}</span>`;
+// Telefone brasileiro com DDD, em qualquer formatação. Devolve só os dígitos (sem o 55 do país)
+// ou null se for inválido: sem letras; DDD não começa com 0; celular = 11 dígitos com o 3º igual a 9;
+// fixo = 10 dígitos com o 3º de 2 a 5.
+const soDigitos = v => v.replace(/\D/g, '');
+// 12 ou 13 dígitos começando com 55 = número com o código do país; tira o 55.
+const tira55 = d => (d.length === 12 || d.length === 13) && d.startsWith('55') ? d.slice(2) : d;
+const telDigitos = valor => {
+  const t = valor.trim();
+  if (/\p{L}/u.test(t)) return null;
+  const d = tira55(soDigitos(t));
+  if (d[0] === '0') return null;
+  const celular = d.length === 11 && d[2] === '9';
+  const fixo = d.length === 10 && d[2] >= '2' && d[2] <= '5';
+  return celular || fixo ? d : null;
+};
+
+/* ---- máscara de telefone: (DD) XXXX-XXXX até 10 dígitos, (DD) XXXXX-XXXX com 11 ---- */
+// Só formata; os separadores só aparecem quando há dígito depois deles.
+function formatPhone(digitos) {
+  const d = soDigitos(digitos).slice(0, 11);
+  if (d.length <= 2) return d && `(${d}`;
+  const ddd = `(${d.slice(0, 2)}) `, resto = d.slice(2);
+  if (d.length <= 6) return ddd + resto;
+  const corte = d.length === 11 ? 5 : 4;
+  return `${ddd}${resto.slice(0, corte)}-${resto.slice(corte)}`;
+}
+// Posição logo depois do n-ésimo dígito do texto formatado (para manter o cursor).
+const posDoDigito = (texto, n) => {
+  if (n <= 0) return 0;
+  for (let i = 0, k = 0; i < texto.length; i++) if (/\d/.test(texto[i]) && ++k === n) return i + 1;
+  return texto.length;
+};
+// Aplica os dígitos ao campo, formatados, com o cursor depois de `antes` dígitos.
+function aplicaTel(el, digitos, antes) {
+  const d = tira55(digitos);
+  antes = Math.max(0, antes - (digitos.length - d.length));
+  el.value = formatPhone(d);
+  if (document.activeElement === el) { const p = posDoDigito(el.value, Math.min(antes, 11)); el.setSelectionRange(p, p); }
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function mascaraTel(el) {
+  // Digitar, apagar e colar são tratados aqui, sobre os dígitos, para o cursor não pular e o
+  // Backspace logo depois de ")", " " ou "-" apagar o dígito anterior em vez do separador.
+  el.addEventListener('beforeinput', e => {
+    const v = el.value, ini = el.selectionStart, fim = el.selectionEnd;
+    if (ini === null) return;
+    const antes = soDigitos(v.slice(0, ini)), depois = soDigitos(v.slice(fim));
+    if (e.inputType === 'insertText') {
+      e.preventDefault();
+      const novo = soDigitos(e.data || '');
+      if (!novo) return;
+      const d = antes + novo + depois;
+      if (tira55(d).length > 11) return; // número completo: ignora o dígito a mais
+      aplicaTel(el, d, antes.length + novo.length);
+    } else if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
+      e.preventDefault();
+      if (ini !== fim) return aplicaTel(el, antes + depois, antes.length);
+      if (e.inputType === 'deleteContentBackward') {
+        if (antes) aplicaTel(el, antes.slice(0, -1) + depois, antes.length - 1);
+      } else if (depois) aplicaTel(el, antes + depois.slice(1), antes.length);
+    }
+  });
+  el.addEventListener('paste', e => {
+    const texto = (e.clipboardData || window.clipboardData)?.getData('text');
+    if (texto == null) return;
+    e.preventDefault();
+    const v = el.value, ini = el.selectionStart ?? v.length, fim = el.selectionEnd ?? v.length;
+    const antes = soDigitos(v.slice(0, ini)), novo = soDigitos(texto);
+    aplicaTel(el, (antes + novo + soDigitos(v.slice(fim))).slice(0, 13), antes.length + novo.length);
+  });
+  // Rede de segurança para o resto (preenchimento automático, teclado com composição, recortar, desfazer).
+  el.addEventListener('input', () => {
+    const v = el.value, d = soDigitos(v);
+    if (formatPhone(tira55(d)) === v) return;
+    aplicaTel(el, d.slice(0, 13), soDigitos(v.slice(0, el.selectionStart ?? v.length)).length);
+  });
+}
+
 function iniciaForm() {
   const f = $('.form'), passos = $$('.passo', f), abas = $$('.abas button', f), btn = $('.form__prox', f);
   let atual = 0, max = 0;
@@ -391,22 +473,92 @@ function iniciaForm() {
     abas.forEach((a, j) => { a.setAttribute('aria-selected', j === i); a.disabled = j > max; });
     btn.textContent = i === passos.length - 1 ? 'Enviar' : 'Próximo';
   };
-  const valida = () => {
-    let primeiro = null;
-    $$('input, textarea', passos[atual]).forEach(c => {
-      const erro = c.closest('.cf').querySelector('.erro');
-      const ok = c.checkValidity();
-      c.setAttribute('aria-invalid', !ok);
-      erro.textContent = ok ? '' : (c.validity.valueMissing ? 'Preencha este campo.' : 'Confira o formato deste campo.');
-      if (!ok && !primeiro) primeiro = c;
-    });
-    primeiro && primeiro.focus();
-    return !primeiro;
+  const ehTexto = c => c.type !== 'radio' && c.type !== 'checkbox';
+  // Campo obrigatório preenchido só com espaços conta como vazio.
+  const vazio = c => c.validity.valueMissing || (c.required && ehTexto(c) && !c.value.trim());
+  // type="email" nativo aceita "a@b"; exige domínio com extensão de 2+ caracteres.
+  const emailRuim = c => c.type === 'email' && !!c.value.trim() && !EMAIL_RE.test(c.value.trim());
+  const telRuim = c => c.type === 'tel' && !!c.value.trim() && !telDigitos(c.value);
+  const campoOk = c => !vazio(c) && !emailRuim(c) && !telRuim(c) && c.checkValidity();
+  const msgErro = c => c.type === 'radio' ? 'Escolha uma opção.'
+    : vazio(c) ? 'Preencha este campo.'
+    : c.type === 'email' ? 'Informe um e-mail válido, por exemplo nome@dominio.com'
+    : c.type === 'tel' ? 'Informe um telefone com DDD, por exemplo (11) 98765-4321'
+    : c.validationMessage;
+  const SEL_CAMPO = 'input:not([type=hidden]), textarea';
+  const campos = p => $$(SEL_CAMPO, p);
+  // Cada campo (ou grupo de opções) tem o seu elemento de erro logo abaixo, com id "erro-<id do campo>"
+  // (ou "erro-<name>" nos grupos de opções), ligado ao campo por aria-describedby.
+  $$('.cf', f).forEach(cf => {
+    const cs = campos(cf), erro = $('.erro', cf);
+    erro.id = `erro-${cs[0].type === 'radio' ? cs[0].name : cs[0].id}`;
+    cs.forEach(c => c.setAttribute('aria-describedby', erro.id));
+  });
+  const erroDe = c => $('.erro', c.closest('.cf'));
+  const grupo = c => c.type === 'radio' ? $$(`input[name="${c.name}"]`, f) : [c];
+  // Mostra ou esconde o erro de um campo, conforme ele está agora. Devolve se está válido.
+  const marca = c => {
+    const ok = campoOk(c);
+    grupo(c).forEach(x => x.setAttribute('aria-invalid', !ok));
+    erroDe(c).innerHTML = ok ? '' : textoErro(msgErro(c));
+    return ok;
   };
+  // Resumo no topo do formulário: aparece no envio com erros e se atualiza conforme os campos são corrigidos.
+  const resumo = document.createElement('p');
+  resumo.className = 'form__resumo'; resumo.setAttribute('role', 'alert');
+  $('.form__passos', f).before(resumo);
+  const atualizaResumo = (noEnvio = false) => {
+    if (!noEnvio && !resumo.textContent) return;
+    const n = $$('.cf .erro', f).filter(e => e.textContent).length;
+    resumo.innerHTML = n ? textoErro(`${n} ${n === 1 ? 'campo precisa' : 'campos precisam'} de correção.`) : '';
+  };
+  // No envio (nunca durante a digitação, para não mexer no cursor): tira espaços do início e do fim.
+  // Telefone válido: o campo visível fica formatado e o oculto name="tel" guarda só os dígitos.
+  const aparaPasso = p => campos(p).filter(ehTexto).forEach(c => {
+    let t = c.value.trim();
+    if (c.type === 'tel') {
+      const d = telDigitos(t);
+      if (d) t = formatPhone(d);
+      const oculto = $('[data-tel-digitos]', c.closest('.cf')); if (oculto) oculto.value = d || '';
+    }
+    if (t !== c.value) c.value = t;
+  });
+  // Marca os erros de uma etapa e devolve o primeiro campo inválido dela (ou null).
+  const validaPasso = p => {
+    let primeiro = null;
+    campos(p).forEach(c => { if (!marca(c) && !primeiro) primeiro = c; });
+    return primeiro;
+  };
+  // Valida da primeira etapa até a atual (no "Enviar", todas). Se houver erro,
+  // abre a primeira etapa com problema e foca o primeiro campo inválido dela.
+  const valida = () => {
+    let primeiro = null, passoErro = -1;
+    passos.slice(0, atual + 1).forEach((p, i) => {
+      aparaPasso(p);
+      const c = validaPasso(p);
+      if (c && !primeiro) { primeiro = c; passoErro = i; }
+    });
+    atualizaResumo(true);
+    if (!primeiro) return true;
+    if (passoErro !== atual) mostra(passoErro);
+    primeiro.focus();
+    return false;
+  };
+  // "Tocado" = o usuário mudou o valor. Só esses mostram erro ao sair do campo.
+  const tocados = new Set();
+  const chave = c => c.type === 'radio' ? c.name : c;
   f.addEventListener('input', e => {
-    if (e.target.checkValidity()) { e.target.setAttribute('aria-invalid', 'false'); e.target.closest('.cf').querySelector('.erro').textContent = ''; }
+    const c = e.target; if (!c.matches(SEL_CAMPO)) return;
+    tocados.add(chave(c));
+    // Com erro visível: some assim que o campo fica válido (ou o texto se ajusta ao problema atual).
+    if (erroDe(c).textContent) { marca(c); atualizaResumo(); }
+  });
+  f.addEventListener('focusout', e => {
+    const c = e.target; if (!c.matches(SEL_CAMPO) || !tocados.has(chave(c))) return;
+    marca(c); atualizaResumo();
   });
   abas.forEach((a, j) => a.addEventListener('click', () => mostra(j)));
+  $$('input[type=tel]', f).forEach(mascaraTel);
   f.addEventListener('submit', e => {
     e.preventDefault();
     if (!valida()) return;
@@ -423,8 +575,8 @@ const main = $('#conteudo');
 function rotear() {
   const rota = location.hash.slice(1) || 'inicio';
   main.innerHTML = (paginas[rota] || (() => emBreve(rota)))();
-  $$('.nav__links a').forEach(a => {
-    const ativo = a.dataset.rota === rota;
+  $$('.nav__links a, .nav__admin').forEach(a => {
+    const ativo = a.dataset.rota === rota || (a.dataset.rota === 'admin' && rota.startsWith('admin'));
     a.classList.toggle('ativo', ativo);
     ativo ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
@@ -496,7 +648,7 @@ function abreModal(id, origem) {
   gatoInteresse = g.nome;
   const fotos = g.fotos.length ? g.fotos : [FOTO];
   $('#m-nome').textContent = g.nome;
-  $('#m-tags').innerHTML = `<li>${g.sexo}</li><li>${idadeTxt(g.idadeMeses)}</li>`;
+  $('#m-tags').innerHTML = `<li>${esc(g.sexo)}</li><li>${idadeTxt(g.idadeMeses)}</li>`;
   $('#m-desc').textContent = g.descricao;
   $('#m-foto').alt = `Foto de ${g.nome}`;
   const troca = i => {
@@ -581,13 +733,14 @@ function renderAdmin() {
 
   const novo = lixo ? '' : `<li><button type="button" class="card-novo" data-novo aria-label="Cadastrar novo gatinho"><span aria-hidden="true">+</span></button></li>`;
   const cards = itens.map(g => {
-    const miolo = `${img(g.fotos[0] || FOTO, '')}<span class="card__corpo"><h3>${g.nome}</h3></span>`;
+    const nome = esc(g.nome);
+    const miolo = `${img(g.fotos[0] || FOTO, '')}<span class="card__corpo"><span class="card__nome">${nome}</span></span>`;
     return `<li class="adm-item">
       ${lixo
         ? `<div class="card card--lixo" data-admin>${miolo}</div>
-           <button type="button" class="adm-x" data-restaura="${g.id}" aria-label="Restaurar ${g.nome}">${ICO.restaura}</button>`
-        : `<button type="button" class="card" data-admin data-id="${g.id}" aria-haspopup="dialog" aria-label="Editar ${g.nome}">${miolo}</button>
-           <button type="button" class="adm-x" data-apaga="${g.id}" aria-label="Mover ${g.nome} para a lixeira">${ICO.x}</button>`}
+           <button type="button" class="adm-x" data-restaura="${g.id}" aria-label="Restaurar ${nome}">${ICO.restaura}</button>`
+        : `<button type="button" class="card" data-admin data-id="${g.id}" aria-haspopup="dialog" aria-label="Editar ${nome}">${miolo}</button>
+           <button type="button" class="adm-x" data-apaga="${g.id}" aria-label="Mover ${nome} para a lixeira">${ICO.x}</button>`}
     </li>`;
   }).join('');
   lista.innerHTML = novo + cards + (lixo && !itens.length ? '<li class="vazio">A lixeira está vazia.</li>' : '');
@@ -673,6 +826,7 @@ function fechaModalAdm(forcar) {
 }
 
 $('.modal__close', modalAdm).addEventListener('click', () => fechaModalAdm());
+modalAdm.addEventListener('click', e => { if (e.target === modalAdm) fechaModalAdm(); });
 modalAdm.addEventListener('input', () => { sujo = true; });
 $('#a-thumbs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -840,6 +994,7 @@ function fechaModalCamp(forcar) {
 }
 
 cc('.modal__close').addEventListener('click', () => fechaModalCamp());
+modalCamp.addEventListener('click', e => { if (e.target === modalCamp) fechaModalCamp(); });
 modalCamp.addEventListener('input', () => { sujoC = true; });
 cc('#c-trocar').addEventListener('click', () => cc('#c-file').click());
 cc('#c-rem').addEventListener('click', () => { rascC.foto = ''; sujoC = true; desenhaFotoCamp(); cc('#c-trocar').focus(); });
